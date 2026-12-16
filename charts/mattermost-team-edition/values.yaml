@@ -3,7 +3,7 @@
 # Declare variables to be passed into your templates.
 image:
   repository: mattermost/mattermost-team-edition
-  tag: 12.1.1@sha256:f27a03a3a2ef808fb9c82b95ee22a4b9fc6466b423812202f6831307e6336434
+  tag: 12.2.0@sha256:12622c12b33b30a508a7a768e50c626ef75cd5a9e3677c342c612028538e59df
   imagePullPolicy: IfNotPresent
 
 initContainerImage:
