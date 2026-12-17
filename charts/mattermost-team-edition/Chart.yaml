@@ -2,8 +2,9 @@ apiVersion: v2
 description: Mattermost Team Edition server.
 type: application
 name: mattermost-team-edition
-version: 6.6.115
+version: 6.6.116
 appVersion: 12.2.1
+deprecated: true
 keywords:
   - mattermost
   - communication

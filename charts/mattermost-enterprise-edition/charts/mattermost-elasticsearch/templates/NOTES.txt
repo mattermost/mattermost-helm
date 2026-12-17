@@ -1,0 +1,2 @@
+WARNING: The mattermost-elasticsearch subchart is DEPRECATED along with mattermost-enterprise-edition and will be removed in a future release.
+Please migrate to mattermost/mattermost or mattermost/mattermost-operator and use a managed or upstream OpenSearch/Elasticsearch chart.

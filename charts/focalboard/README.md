@@ -1,6 +1,8 @@
 Focalboard Helm Chart
 ====================================================
 
+> :warning: **DEPRECATED:** This Helm chart is deprecated and will be removed in a future release. For Boards functionality, use the Mattermost Boards plugin on Mattermost Server deployed via [`charts/mattermost`](../mattermost/) or [`charts/mattermost-operator`](../mattermost-operator/).
+
 This is the Helm chart for the [Focalboard](https://www.focalboard.com/).
 
 Focalboard is an open source, self-hosted alternative to Trello, Notion, and Asana.

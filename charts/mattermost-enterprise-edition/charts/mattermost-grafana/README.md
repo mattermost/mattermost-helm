@@ -1,5 +1,7 @@
 # Grafana Helm Chart
 
+> :warning: **DEPRECATED:** This subchart is deprecated along with `mattermost-enterprise-edition` and will be removed in a future release. For Mattermost deployments, migrate to [`charts/mattermost`](../../../mattermost/) or [`charts/mattermost-operator`](../../../mattermost-operator/) and use an upstream monitoring stack such as `kube-prometheus-stack` or the official Grafana chart.
+
 * Installs the web dashboarding system [Grafana](http://grafana.org/)
 
 ## TL;DR;

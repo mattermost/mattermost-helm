@@ -1,3 +1,6 @@
+WARNING: The focalboard chart is DEPRECATED and will be removed in a future release.
+For Boards functionality, please use the Mattermost Boards plugin on Mattermost Server (deployed via mattermost/mattermost or mattermost/mattermost-operator).
+
 1. Get the application URL by running these commands:
 {{- if .Values.ingress.enabled }}
 {{- range $host := .Values.ingress.hosts }}

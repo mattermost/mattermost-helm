@@ -1,6 +1,8 @@
 # Mattermost Team Edition
 
-> :warning: **This helm chart is no longer supported.** For deploying Mattermost, use our Mattermost Operator [here](../mattermost-operator/). Additionally, we recommend migrating any existing Helm deployments to the Mattermost Operator to guarantee ongoing support and better management capabilities.
+> :warning: **DEPRECATED:** This Helm chart is deprecated and will be removed in a future release. Please migrate to one of the two official Mattermost Server charts:
+> - [`charts/mattermost`](../mattermost/) — Non-operator chart (namespace-scoped RBAC only; set `mattermostApp.image.repository: mattermost/mattermost-team-edition` for Team Edition).
+> - [`charts/mattermost-operator`](../mattermost-operator/) — Operator-based chart (cluster-scoped RBAC, full lifecycle automation via `Mattermost` CRDs).
 
 [Mattermost](https://mattermost.com/) is a hybrid cloud enterprise messaging workspace that brings your messaging and tools together to get more done, faster.
 

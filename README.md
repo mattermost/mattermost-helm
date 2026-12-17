@@ -5,17 +5,31 @@ This repository collects a set of [Helm](https://helm.sh) charts curated by [Mat
 
 ## Charts
 
-If you are looking to deploy Mattermost, start with the official Mattermost Operator helm chart:
+### Official Mattermost Server Charts
 
-- [mattermost-operator](charts/mattermost-operator/)
+If you are looking to deploy Mattermost Server, choose one of the two official charts:
+
+| Chart | Scope | When to use |
+|---|---|---|
+| [mattermost-operator](charts/mattermost-operator/) | Cluster-scoped (`ClusterRole`, CRDs) | Full lifecycle automation via the Mattermost Operator and `Mattermost` custom resources. |
+| [mattermost](charts/mattermost/) | Namespace-scoped (no `ClusterRole`, no CRDs) | Direct Helm deployment for environments with restricted RBAC or without an operator. |
+
+### Companion Charts
 
 Other charts are provided which support or extend existing deployments:
 
 - [mattermost-rtcd](charts/mattermost-rtcd/)
 - [mattermost-calls-offloader](charts/mattermost-calls-offloader/)
 - [mattermost-push-proxy](charts/mattermost-push-proxy/)
-- [mattermost-chaos-engine](charts/mattermost-chaos-engine/)
-- [focalboard](charts/focalboard/)
+
+### Deprecated Charts
+
+The following legacy charts are deprecated and will be removed in a future release:
+
+- [mattermost-enterprise-edition](charts/mattermost-enterprise-edition/) — Migrate to [mattermost](charts/mattermost/) or [mattermost-operator](charts/mattermost-operator/).
+- [mattermost-team-edition](charts/mattermost-team-edition/) — Migrate to [mattermost](charts/mattermost/) or [mattermost-operator](charts/mattermost-operator/).
+- [focalboard](charts/focalboard/) — Use the Mattermost Boards plugin on Mattermost Server ([mattermost](charts/mattermost/) or [mattermost-operator](charts/mattermost-operator/)).
+- [mattermost-chaos-engine](charts/mattermost-chaos-engine/) — Unmaintained internal testing chart; no replacement.
 
 ## Usage
 
