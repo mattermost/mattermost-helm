@@ -101,9 +101,10 @@ mattermostApp:
 
   # Pod termination grace period (seconds).
   # When null (default), the chart derives a safe grace period automatically:
-  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 25) (75s with defaults)
+  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 25) (60s with defaults)
   # - gracefulShutdown.enabled: false -> 60s (covers server PR #41143's built-in 5s + 10s + 15s = 30s default plus post-HTTP teardown)
-  # Set an explicit integer to override.
+  # Set an explicit integer to override. Explicit overrides are taken verbatim,
+  # including values below the drain budget.
   terminationGracePeriodSeconds: null
 
   # Graceful shutdown alignment with Mattermost server (MM-73113 / PR #41143).
@@ -114,7 +115,7 @@ mattermostApp:
   gracefulShutdown:
     enabled: true
     shutdownDelaySeconds: 5
-    webSocketDrainSeconds: 30
+    webSocketDrainSeconds: 10
     shutdownTimeoutSeconds: 15
 
   # Kubernetes probe configuration (MM-73114 / PR #41141).
