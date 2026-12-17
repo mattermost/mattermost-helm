@@ -134,12 +134,18 @@ spec:
           value: "true"
         - name: MM_CLUSTERSETTINGS_CLUSTERNAME
           value: "{{ default (include "mattermost.fullname" .) .Values.mattermostApp.cluster.clusterName }}"
+{{- else if ne .Values.mattermostApp.cluster.enabled nil }}
+        - name: MM_CLUSTERSETTINGS_ENABLE
+          value: "false"
 {{- end }}
 {{- if .Values.mattermostApp.metrics.enabled }}
         - name: MM_METRICSSETTINGS_ENABLE
           value: "true"
         - name: MM_METRICSSETTINGS_LISTENADDRESS
           value: ":{{ .Values.mattermostApp.service.metricsPort }}"
+{{- else }}
+        - name: MM_METRICSSETTINGS_ENABLE
+          value: "false"
 {{- end }}
 {{- if .Values.global.features.jobserver.enabled }}
         - name: MM_JOBSETTINGS_RUNJOBS
