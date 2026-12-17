@@ -55,6 +55,19 @@ global:
       nodeSelector: {}
       affinity: {}
       tolerations: []
+      terminationGracePeriodSeconds: 60
+      # Optional: Enable the jobserver HTTP health listener (--health-address)
+      # serving /livez. Requires a Mattermost server image with jobserver health
+      # listener support (MM-73114 / PR #41141). Disabled by default for
+      # backwards compatibility with older server images.
+      healthProbe:
+        enabled: false
+        port: 8068
+        path: /livez
+        initialDelaySeconds: 10
+        periodSeconds: 15
+        timeoutSeconds: 5
+        failureThreshold: 3
       extraEnv: []
 
 
@@ -85,6 +98,51 @@ mattermostApp:
       maxSurge: 1
       maxUnavailable: 1
   revisionHistoryLimit: 2
+
+  # Pod termination grace period (seconds). Should exceed
+  # shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds
+  # so the server finishes draining WebSockets and in-flight HTTP requests
+  # before SIGKILL.
+  terminationGracePeriodSeconds: 75
+
+  # Graceful shutdown alignment with Mattermost server (MM-73113 / PR #41143).
+  # Maps to MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS,
+  # MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS, and
+  # MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS.
+  # Older server versions safely ignore unknown MM_SERVICESETTINGS_* env vars.
+  gracefulShutdown:
+    enabled: true
+    shutdownDelaySeconds: 5
+    webSocketDrainSeconds: 30
+    shutdownTimeoutSeconds: 15
+
+  # Kubernetes probe configuration (MM-73114 / PR #41141).
+  # Set legacyPing: true when running older Mattermost server images that only
+  # expose /api/v4/system/ping (omits startupProbe and uses /api/v4/system/ping
+  # for livenessProbe and readinessProbe).
+  probes:
+    legacyPing: false
+    startup:
+      enabled: true
+      path: /startupz
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 30
+    liveness:
+      enabled: true
+      path: /livez
+      initialDelaySeconds: 10
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readiness:
+      enabled: true
+      path: /readyz
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 3
 
   service:
     name: mattermost-app

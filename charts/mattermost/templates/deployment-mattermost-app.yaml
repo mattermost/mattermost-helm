@@ -39,6 +39,9 @@ spec:
         {{- .Values.mattermostApp.extraPodAnnotations | toYaml | nindent 8 }}
         {{- end }}
     spec:
+      {{- if ne .Values.mattermostApp.terminationGracePeriodSeconds nil }}
+      terminationGracePeriodSeconds: {{ .Values.mattermostApp.terminationGracePeriodSeconds }}
+      {{- end }}
       {{- if .Values.mattermostApp.nodeSelector }}
       nodeSelector:
         {{- toYaml .Values.mattermostApp.nodeSelector | nindent 8 }}
@@ -128,6 +131,14 @@ spec:
         - name: MM_JOBSETTINGS_RUNSCHEDULER
           value: "false"
 {{- end }}
+{{- if and .Values.mattermostApp.gracefulShutdown .Values.mattermostApp.gracefulShutdown.enabled }}
+        - name: MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS
+          value: "{{ .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds }}"
+        - name: MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS
+          value: "{{ .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds }}"
+        - name: MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS
+          value: "{{ .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds }}"
+{{- end }}
 {{- if eq .Values.global.features.fileStore.driver "amazons3" }}
         - name: MM_FILESETTINGS_DRIVERNAME
           value: "amazons3"
@@ -168,6 +179,7 @@ spec:
         envFrom:
           {{- toYaml . | nindent 10 }}
         {{- end }}
+        {{- if and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing }}
         livenessProbe:
           initialDelaySeconds: 90
           timeoutSeconds: 5
@@ -182,6 +194,38 @@ spec:
           httpGet:
             path: /api/v4/system/ping
             port: {{ .Values.mattermostApp.service.internalPort }}
+        {{- else }}
+        {{- if .Values.mattermostApp.probes.startup.enabled }}
+        startupProbe:
+          initialDelaySeconds: {{ .Values.mattermostApp.probes.startup.initialDelaySeconds }}
+          periodSeconds: {{ .Values.mattermostApp.probes.startup.periodSeconds }}
+          timeoutSeconds: {{ .Values.mattermostApp.probes.startup.timeoutSeconds }}
+          failureThreshold: {{ .Values.mattermostApp.probes.startup.failureThreshold }}
+          httpGet:
+            path: {{ .Values.mattermostApp.probes.startup.path }}
+            port: {{ .Values.mattermostApp.service.internalPort }}
+        {{- end }}
+        {{- if .Values.mattermostApp.probes.liveness.enabled }}
+        livenessProbe:
+          initialDelaySeconds: {{ .Values.mattermostApp.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.mattermostApp.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.mattermostApp.probes.liveness.timeoutSeconds }}
+          failureThreshold: {{ .Values.mattermostApp.probes.liveness.failureThreshold }}
+          httpGet:
+            path: {{ .Values.mattermostApp.probes.liveness.path }}
+            port: {{ .Values.mattermostApp.service.internalPort }}
+        {{- end }}
+        {{- if .Values.mattermostApp.probes.readiness.enabled }}
+        readinessProbe:
+          initialDelaySeconds: {{ .Values.mattermostApp.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.mattermostApp.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.mattermostApp.probes.readiness.timeoutSeconds }}
+          failureThreshold: {{ .Values.mattermostApp.probes.readiness.failureThreshold }}
+          httpGet:
+            path: {{ .Values.mattermostApp.probes.readiness.path }}
+            port: {{ .Values.mattermostApp.service.internalPort }}
+        {{- end }}
+        {{- end }}
         volumeMounts:
         {{- if .Values.global.existingLicenseSecret.name }}
         - mountPath: /mattermost/{{.Values.global.existingLicenseSecret.key }}
