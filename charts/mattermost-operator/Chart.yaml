@@ -2,7 +2,7 @@ apiVersion: v2
 name: mattermost-operator
 description: A Helm chart for Mattermost Operator
 type: application
-version: 1.0.5
+version: 1.0.6
 appVersion: 1.25.4
 keywords:
 - mattermost
