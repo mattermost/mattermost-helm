@@ -1,9 +1,10 @@
+global:
+  features:
+    database:
+      driver: "postgres"
+      dataSource: "postgres://mmuser:mmuser-password@postgres.default.svc.cluster.local:5432/mattermost?sslmode=disable&connect_timeout=10"
+    fileStore:
+      driver: "local"
+
 mattermostApp:
   replicaCount: 1
-  persistence:
-    pluginsServer:
-      enabled: false
-    pluginsClient:
-      enabled: false
-    configApp:
-      enabled: false
