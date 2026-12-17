@@ -93,8 +93,10 @@ spec:
 {{- if eq .Values.global.features.fileStore.driver "amazons3" }}
         - name: MM_FILESETTINGS_DRIVERNAME
           value: "amazons3"
+        {{- if .Values.global.features.fileStore.bucket }}
         - name: MM_FILESETTINGS_AMAZONS3BUCKET
           value: "{{ .Values.global.features.fileStore.bucket }}"
+        {{- end }}
         {{- if .Values.global.features.fileStore.region }}
         - name: MM_FILESETTINGS_AMAZONS3REGION
           value: "{{ .Values.global.features.fileStore.region }}"
