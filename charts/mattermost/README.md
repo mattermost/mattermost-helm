@@ -187,6 +187,32 @@ global:
 
 When enabled, the main application pods will delegate background tasks (scheduled posts, compliance exports, data retention, etc.) to the dedicated job server pod.
 
+## 2.6 Health Probes, Graceful Shutdown, and NetworkPolicy
+
+By default, the chart configures Mattermost to serve `/startupz`, `/livez`, and `/readyz` on a dedicated internal probe port (`8088`) via `MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088`. This port is declared only as a `containerPort` on the app container and is never exposed on the Service or Ingress.
+
+**Backwards compatibility (`legacyPing`):** For older Mattermost server images that only expose `/api/v4/system/ping` on the main API port, set:
+
+```yaml
+mattermostApp:
+  probes:
+    legacyPing: true
+```
+
+When `legacyPing: true`, the chart omits `MM_SERVICESETTINGS_PROBELISTENADDRESS`, the probe `containerPort`, and `startupProbe`, and configures `livenessProbe` and `readinessProbe` against `/api/v4/system/ping` on `mattermostApp.service.internalPort`.
+
+**Graceful shutdown:** The app Deployment sets `terminationGracePeriodSeconds: 75` and aligns server shutdown via `MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS=5`, `MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS=30`, and `MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS=15` (`mattermostApp.gracefulShutdown`).
+
+**NetworkPolicy (opt-in):** Disabled by default (`mattermostApp.networkPolicy.enabled: false`). Enable it to create a `NetworkPolicy` allowing node/kubelet traffic to the probe port (and API, metrics, and intra-cluster ports):
+
+```yaml
+mattermostApp:
+  networkPolicy:
+    enabled: true
+```
+
+Use `mattermostApp.networkPolicy.probeIngressFrom` to restrict probe ingress to specific node CIDRs if required by your cluster.
+
 # 3. Install
 
 ## 3.1 From Local Chart

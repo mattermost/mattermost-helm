@@ -62,6 +62,10 @@ spec:
       - name: {{ include "mattermost.name" . }}-jobserver
         image: "{{ .Values.mattermostApp.image.repository }}:{{ .Values.mattermostApp.image.tag }}"
         imagePullPolicy: {{ .Values.mattermostApp.image.pullPolicy }}
+        {{- if .Values.mattermostApp.containerSecurityContext }}
+        securityContext:
+          {{- toYaml .Values.mattermostApp.containerSecurityContext | nindent 10 }}
+        {{- end }}
         {{- if and .Values.global.features.jobserver.healthProbe .Values.global.features.jobserver.healthProbe.enabled }}
         command: ["mattermost", "jobserver", "--health-address=:{{ .Values.global.features.jobserver.healthProbe.port }}"]
         ports:

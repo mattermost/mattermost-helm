@@ -100,6 +100,10 @@ spec:
       - name: {{ include "mattermost.name" . }}
         image: "{{ .Values.mattermostApp.image.repository }}:{{ .Values.mattermostApp.image.tag }}"
         imagePullPolicy: {{ .Values.mattermostApp.image.pullPolicy }}
+        {{- if .Values.mattermostApp.containerSecurityContext }}
+        securityContext:
+          {{- toYaml .Values.mattermostApp.containerSecurityContext | nindent 10 }}
+        {{- end }}
         ports:
         - containerPort: {{ .Values.mattermostApp.service.internalPort }}
           name: api
@@ -109,6 +113,11 @@ spec:
           name: cluster
         - containerPort: {{ .Values.mattermostApp.service.gossipPort }}
           name: gossip
+        {{- if not (and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing) }}
+        - containerPort: {{ .Values.mattermostApp.probes.port }}
+          name: probes
+          protocol: TCP
+        {{- end }}
         env:
         - name: MM_CONFIG
           valueFrom:
@@ -125,6 +134,10 @@ spec:
           value: "{{ .Values.global.siteUrl }}"
         - name: MM_SERVICESETTINGS_LISTENADDRESS
           value: ":{{ .Values.mattermostApp.service.internalPort }}"
+        {{- if not (and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing) }}
+        - name: MM_SERVICESETTINGS_PROBELISTENADDRESS
+          value: ":{{ .Values.mattermostApp.probes.port }}"
+        {{- end }}
 {{- if .Values.global.features.jobserver.enabled }}
         - name: MM_JOBSETTINGS_RUNJOBS
           value: "false"
@@ -203,7 +216,7 @@ spec:
           failureThreshold: {{ .Values.mattermostApp.probes.startup.failureThreshold }}
           httpGet:
             path: {{ .Values.mattermostApp.probes.startup.path }}
-            port: {{ .Values.mattermostApp.service.internalPort }}
+            port: {{ .Values.mattermostApp.probes.port }}
         {{- end }}
         {{- if .Values.mattermostApp.probes.liveness.enabled }}
         livenessProbe:
@@ -213,7 +226,7 @@ spec:
           failureThreshold: {{ .Values.mattermostApp.probes.liveness.failureThreshold }}
           httpGet:
             path: {{ .Values.mattermostApp.probes.liveness.path }}
-            port: {{ .Values.mattermostApp.service.internalPort }}
+            port: {{ .Values.mattermostApp.probes.port }}
         {{- end }}
         {{- if .Values.mattermostApp.probes.readiness.enabled }}
         readinessProbe:
@@ -223,7 +236,7 @@ spec:
           failureThreshold: {{ .Values.mattermostApp.probes.readiness.failureThreshold }}
           httpGet:
             path: {{ .Values.mattermostApp.probes.readiness.path }}
-            port: {{ .Values.mattermostApp.service.internalPort }}
+            port: {{ .Values.mattermostApp.probes.port }}
         {{- end }}
         {{- end }}
         volumeMounts:

@@ -1,0 +1,83 @@
+{{- if and .Values.mattermostApp.networkPolicy .Values.mattermostApp.networkPolicy.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "mattermost.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "mattermost.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/component: server
+    helm.sh/chart: {{ include "mattermost.chart" . }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "mattermost.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: server
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          {{- if and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing }}
+          port: {{ .Values.mattermostApp.service.internalPort }}
+          {{- else }}
+          port: {{ .Values.mattermostApp.probes.port }}
+          {{- end }}
+      {{- with .Values.mattermostApp.networkPolicy.probeIngressFrom }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.internalPort }}
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.metricsPort }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "mattermost.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: server
+      ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.clusterPort }}
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.gossipPort }}
+        - protocol: UDP
+          port: {{ .Values.mattermostApp.service.gossipPort }}
+    {{- with .Values.mattermostApp.networkPolicy.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- if and .Values.global.features.jobserver.enabled .Values.global.features.jobserver.healthProbe .Values.global.features.jobserver.healthProbe.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "mattermost.jobserver.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "mattermost.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/component: {{ .Values.global.features.jobserver.name }}
+    helm.sh/chart: {{ include "mattermost.chart" . }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "mattermost.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: {{ .Values.global.features.jobserver.name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.global.features.jobserver.healthProbe.port }}
+      {{- with .Values.mattermostApp.networkPolicy.probeIngressFrom }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+{{- end -}}
