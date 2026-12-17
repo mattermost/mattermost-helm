@@ -1,8 +1,9 @@
 {{- if and .Values.mattermostApp.networkPolicy .Values.mattermostApp.networkPolicy.enabled -}}
-{{- if not .Values.mattermostApp.networkPolicy.probeIngressFrom -}}
-{{- fail "mattermostApp.networkPolicy.probeIngressFrom must be set (e.g. your cluster node CIDRs) when mattermostApp.networkPolicy.enabled is true" -}}
-{{- end -}}
 {{- $legacyPing := and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing -}}
+{{- $jobserverProbe := and .Values.global.features.jobserver.enabled .Values.global.features.jobserver.healthProbe .Values.global.features.jobserver.healthProbe.enabled -}}
+{{- if and (or (not $legacyPing) $jobserverProbe) (not .Values.mattermostApp.networkPolicy.probeIngressFrom) -}}
+{{- fail "mattermostApp.networkPolicy.probeIngressFrom must be set (e.g. your cluster node CIDRs) when mattermostApp.networkPolicy.enabled is true with a dedicated probe port" -}}
+{{- end -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -22,20 +23,16 @@ spec:
   policyTypes:
     - Ingress
   ingress:
+    {{- if not $legacyPing }}
     - from:
         {{- toYaml .Values.mattermostApp.networkPolicy.probeIngressFrom | nindent 8 }}
       ports:
         - protocol: TCP
-          {{- if $legacyPing }}
-          port: {{ .Values.mattermostApp.service.internalPort }}
-          {{- else }}
           port: {{ .Values.mattermostApp.probes.port }}
-          {{- end }}
-    {{- if not $legacyPing }}
+    {{- end }}
     - ports:
         - protocol: TCP
           port: {{ .Values.mattermostApp.service.internalPort }}
-    {{- end }}
     - ports:
         - protocol: TCP
           port: {{ .Values.mattermostApp.service.metricsPort }}
@@ -55,7 +52,7 @@ spec:
     {{- with .Values.mattermostApp.networkPolicy.extraIngress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-{{- if and .Values.global.features.jobserver.enabled .Values.global.features.jobserver.healthProbe .Values.global.features.jobserver.healthProbe.enabled }}
+{{- if $jobserverProbe }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

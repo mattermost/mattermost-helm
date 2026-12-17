@@ -219,12 +219,14 @@ mattermostApp:
   # metrics, and intra-cluster gossip/cluster traffic.
   networkPolicy:
     enabled: false
-    # REQUIRED when networkPolicy.enabled is true: NetworkPolicyPeer list
-    # specifying which sources (e.g. your cluster node ipBlocks) may reach the
-    # active probe port (probes.port when legacyPing is false, or
-    # service.internalPort when legacyPing is true) and the jobserver health
-    # port. Template rendering fails if networkPolicy.enabled is true and this
-    # list is empty, so the probe port is never silently exposed to all CIDRs.
+    # REQUIRED when networkPolicy.enabled is true and a dedicated probe port is
+    # active (probes.legacyPing: false or jobserver.healthProbe.enabled: true):
+    # NetworkPolicyPeer list specifying which sources (e.g. cluster node
+    # ipBlocks) may reach the dedicated probe port (probes.port / jobserver
+    # healthProbe.port). Template rendering fails if empty in those modes so
+    # dedicated probe ports are never silently exposed to all CIDRs.
+    # Under legacyPing: true (default) with jobserver.healthProbe disabled,
+    # probes share service.internalPort (8065), which is allowed for API traffic.
     # WARNING: An incorrect or overly restrictive probeIngressFrom will block
     # kubelet probes, causing pods to fail readiness and restart.
     probeIngressFrom: []
