@@ -96,6 +96,22 @@ mattermostApp:
     gossipPort: 8074  # Required for gossip protocol between replicas
     metricsName: mattermost-app-metrics
 
+  # High-availability clustering settings.
+  # enabled: null (default) auto-enables MM_CLUSTERSETTINGS_ENABLE=true when
+  # effective replicas > 1 or autoscaling.enabled is true. Set to true or false
+  # to override explicitly.
+  cluster:
+    enabled: null
+    # Defaults to the release fullname when empty.
+    clusterName: ""
+
+  # Prometheus metrics settings.
+  # When enabled, sets MM_METRICSSETTINGS_ENABLE=true and
+  # MM_METRICSSETTINGS_LISTENADDRESS=:{{ service.metricsPort }} and adds
+  # prometheus.io/scrape pod annotations.
+  metrics:
+    enabled: true
+
   ingress:
     enabled: false
     hosts:
