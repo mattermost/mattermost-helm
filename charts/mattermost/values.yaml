@@ -99,11 +99,12 @@ mattermostApp:
       maxUnavailable: 1
   revisionHistoryLimit: 2
 
-  # Pod termination grace period (seconds). Should exceed
-  # shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds
-  # so the server finishes draining WebSockets and in-flight HTTP requests
-  # before SIGKILL.
-  terminationGracePeriodSeconds: 75
+  # Pod termination grace period (seconds).
+  # When null (default), the chart derives a safe grace period automatically:
+  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 25) (75s with defaults)
+  # - gracefulShutdown.enabled: false -> 60s (covers server PR #41143's built-in 5s + 10s + 15s = 30s default plus post-HTTP teardown)
+  # Set an explicit integer to override.
+  terminationGracePeriodSeconds: null
 
   # Graceful shutdown alignment with Mattermost server (MM-73113 / PR #41143).
   # Maps to MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS,

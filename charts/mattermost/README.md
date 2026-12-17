@@ -201,7 +201,7 @@ mattermostApp:
 
 When `legacyPing: false`, the chart sets `MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088`, declares `8088` only as a `containerPort` (never exposed on the Service or Ingress), and configures `startupProbe` (`/startupz`, ~300s startup budget for DB migrations), `livenessProbe` (`/livez`), and `readinessProbe` (`/readyz`) against port `8088`.
 
-**Graceful shutdown:** The app Deployment sets `terminationGracePeriodSeconds: 75` and aligns server shutdown via `MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS=5`, `MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS=30`, and `MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS=15` (`mattermostApp.gracefulShutdown`).
+**Graceful shutdown:** The app Deployment aligns server shutdown via `MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS=5`, `MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS=30`, and `MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS=15` (`mattermostApp.gracefulShutdown`). When `mattermostApp.terminationGracePeriodSeconds` is `null` (default), it derives `75` seconds (`max(60, delay + drain + timeout + 25)`) when `gracefulShutdown.enabled` is `true`, and `60` seconds when `gracefulShutdown.enabled` is `false` (matching the server's built-in 30s shutdown defaults plus post-HTTP teardown). Set `mattermostApp.terminationGracePeriodSeconds` explicitly to override.
 
 **NetworkPolicy (opt-in):** Disabled by default (`mattermostApp.networkPolicy.enabled: false`). When enabled, you must set `mattermostApp.networkPolicy.probeIngressFrom` to your cluster's node CIDRs (template rendering fails if it is empty so the probe port is never silently opened to all pods and CIDRs):
 

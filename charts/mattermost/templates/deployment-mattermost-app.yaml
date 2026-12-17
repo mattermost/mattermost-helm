@@ -39,9 +39,16 @@ spec:
         {{- .Values.mattermostApp.extraPodAnnotations | toYaml | nindent 8 }}
         {{- end }}
     spec:
+      {{- $gracePeriod := 60 }}
       {{- if ne .Values.mattermostApp.terminationGracePeriodSeconds nil }}
-      terminationGracePeriodSeconds: {{ .Values.mattermostApp.terminationGracePeriodSeconds }}
+      {{- $gracePeriod = .Values.mattermostApp.terminationGracePeriodSeconds }}
+      {{- else if and .Values.mattermostApp.gracefulShutdown .Values.mattermostApp.gracefulShutdown.enabled }}
+      {{- $derived := add (int .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds) (int .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds) (int .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds) 25 }}
+      {{- if gt $derived $gracePeriod }}
+      {{- $gracePeriod = $derived }}
       {{- end }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $gracePeriod }}
       {{- if .Values.mattermostApp.nodeSelector }}
       nodeSelector:
         {{- toYaml .Values.mattermostApp.nodeSelector | nindent 8 }}
