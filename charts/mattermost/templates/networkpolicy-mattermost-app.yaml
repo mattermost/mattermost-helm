@@ -1,4 +1,8 @@
 {{- if and .Values.mattermostApp.networkPolicy .Values.mattermostApp.networkPolicy.enabled -}}
+{{- if not .Values.mattermostApp.networkPolicy.probeIngressFrom -}}
+{{- fail "mattermostApp.networkPolicy.probeIngressFrom must be set (e.g. your cluster node CIDRs) when mattermostApp.networkPolicy.enabled is true" -}}
+{{- end -}}
+{{- $legacyPing := and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -18,20 +22,20 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - ports:
+    - from:
+        {{- toYaml .Values.mattermostApp.networkPolicy.probeIngressFrom | nindent 8 }}
+      ports:
         - protocol: TCP
-          {{- if and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing }}
+          {{- if $legacyPing }}
           port: {{ .Values.mattermostApp.service.internalPort }}
           {{- else }}
           port: {{ .Values.mattermostApp.probes.port }}
           {{- end }}
-      {{- with .Values.mattermostApp.networkPolicy.probeIngressFrom }}
-      from:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+    {{- if not $legacyPing }}
     - ports:
         - protocol: TCP
           port: {{ .Values.mattermostApp.service.internalPort }}
+    {{- end }}
     - ports:
         - protocol: TCP
           port: {{ .Values.mattermostApp.service.metricsPort }}
@@ -72,12 +76,10 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - ports:
+    - from:
+        {{- toYaml .Values.mattermostApp.networkPolicy.probeIngressFrom | nindent 8 }}
+      ports:
         - protocol: TCP
           port: {{ .Values.global.features.jobserver.healthProbe.port }}
-      {{- with .Values.mattermostApp.networkPolicy.probeIngressFrom }}
-      from:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
 {{- end }}
 {{- end -}}

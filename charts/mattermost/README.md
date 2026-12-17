@@ -203,15 +203,18 @@ When `legacyPing: false`, the chart sets `MM_SERVICESETTINGS_PROBELISTENADDRESS=
 
 **Graceful shutdown:** The app Deployment sets `terminationGracePeriodSeconds: 75` and aligns server shutdown via `MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS=5`, `MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS=30`, and `MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS=15` (`mattermostApp.gracefulShutdown`).
 
-**NetworkPolicy (opt-in):** Disabled by default (`mattermostApp.networkPolicy.enabled: false`). Enable it to create a `NetworkPolicy` allowing node/kubelet traffic to the probe port (and API, metrics, and intra-cluster ports):
+**NetworkPolicy (opt-in):** Disabled by default (`mattermostApp.networkPolicy.enabled: false`). When enabled, you must set `mattermostApp.networkPolicy.probeIngressFrom` to your cluster's node CIDRs (template rendering fails if it is empty so the probe port is never silently opened to all pods and CIDRs):
 
 ```yaml
 mattermostApp:
   networkPolicy:
     enabled: true
+    probeIngressFrom:
+      - ipBlock:
+          cidr: 10.0.0.0/16
 ```
 
-Use `mattermostApp.networkPolicy.probeIngressFrom` to restrict probe ingress to specific node CIDRs if required by your cluster. **Warning:** An incorrect or overly restrictive `probeIngressFrom` will block kubelet probes and cause pods to fail readiness and restart.
+**Warning:** An incorrect or overly restrictive `probeIngressFrom` will block kubelet probes and cause pods to fail readiness and restart. Under `legacyPing: true`, `probeIngressFrom` applies to `mattermostApp.service.internalPort`; use `mattermostApp.networkPolicy.extraIngress` to allow API client/ingress traffic on that port.
 
 # 3. Install
 

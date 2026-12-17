@@ -219,12 +219,17 @@ mattermostApp:
   # metrics, and intra-cluster gossip/cluster traffic.
   networkPolicy:
     enabled: false
-    # Optional NetworkPolicyPeer list restricting which sources (e.g. node
-    # ipBlocks) may reach the probe port. When empty, all sources (including
-    # node kubelets) are allowed to reach the probe port.
+    # REQUIRED when networkPolicy.enabled is true: NetworkPolicyPeer list
+    # specifying which sources (e.g. your cluster node ipBlocks) may reach the
+    # active probe port (probes.port when legacyPing is false, or
+    # service.internalPort when legacyPing is true) and the jobserver health
+    # port. Template rendering fails if networkPolicy.enabled is true and this
+    # list is empty, so the probe port is never silently exposed to all CIDRs.
     # WARNING: An incorrect or overly restrictive probeIngressFrom will block
     # kubelet probes, causing pods to fail readiness and restart.
     probeIngressFrom: []
+      # - ipBlock:
+      #     cidr: 10.0.0.0/16
     # Optional extra ingress rules appended to spec.ingress.
     extraIngress: []
 
