@@ -125,7 +125,7 @@ mattermostApp:
   replicaCount: 2
   image:
     repository: mattermost/mattermost-enterprise-edition
-    tag: 12.2.0@sha256:99e9c465ba86ecb6c0c6d392cc86ed7eaad1548969d6772863e3c22daab0e87e
+    tag: 12.2.1@sha256:75bc5325c710fb8eecd9c81618b3b8836302b0747ab78986199a780383fb6835
     pullPolicy: IfNotPresent
 
   strategy:
