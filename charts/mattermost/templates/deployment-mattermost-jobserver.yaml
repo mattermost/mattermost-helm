@@ -35,9 +35,11 @@ spec:
         {{- .Values.mattermostApp.extraPodAnnotations | toYaml | nindent 8 }}
         {{- end }}
     spec:
+      {{- $jsGracePeriod := 60 }}
       {{- if ne .Values.global.features.jobserver.terminationGracePeriodSeconds nil }}
-      terminationGracePeriodSeconds: {{ .Values.global.features.jobserver.terminationGracePeriodSeconds }}
+      {{- $jsGracePeriod = .Values.global.features.jobserver.terminationGracePeriodSeconds }}
       {{- end }}
+      terminationGracePeriodSeconds: {{ $jsGracePeriod }}
       {{- if .Values.global.features.jobserver.nodeSelector }}
       nodeSelector:
         {{- toYaml .Values.global.features.jobserver.nodeSelector | nindent 8 }}

@@ -43,7 +43,30 @@ spec:
       {{- if ne .Values.mattermostApp.terminationGracePeriodSeconds nil }}
       {{- $gracePeriod = .Values.mattermostApp.terminationGracePeriodSeconds }}
       {{- else if and .Values.mattermostApp.gracefulShutdown .Values.mattermostApp.gracefulShutdown.enabled }}
-      {{- $derived := add (int .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds) (int .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds) (int .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds) 25 }}
+      {{- $delay := 10 }}
+      {{- if and (ne .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds nil) (ge (int .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds) 0) }}
+      {{- $delay = int .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds }}
+      {{- end }}
+      {{- $drain := 10 }}
+      {{- if and (ne .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds nil) (ge (int .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds) 0) }}
+      {{- $drain = int .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds }}
+      {{- end }}
+      {{- $timeout := 15 }}
+      {{- if and (ne .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds nil) (gt (int .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds) 0) }}
+      {{- $timeout = int .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds }}
+      {{- end }}
+      {{- range .Values.mattermostApp.extraEnv }}
+      {{- if and (hasKey . "value") (ne .value nil) }}
+      {{- if and (eq .name "MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS") (regexMatch "^[0-9]+$" (toString .value)) }}
+      {{- $delay = int .value }}
+      {{- else if and (eq .name "MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS") (regexMatch "^[0-9]+$" (toString .value)) }}
+      {{- $drain = int .value }}
+      {{- else if and (eq .name "MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS") (regexMatch "^[0-9]+$" (toString .value)) (gt (int .value) 0) }}
+      {{- $timeout = int .value }}
+      {{- end }}
+      {{- end }}
+      {{- end }}
+      {{- $derived := add $delay $drain $timeout 30 }}
       {{- if gt $derived $gracePeriod }}
       {{- $gracePeriod = $derived }}
       {{- end }}

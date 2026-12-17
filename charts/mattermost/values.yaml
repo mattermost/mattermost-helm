@@ -101,8 +101,8 @@ mattermostApp:
 
   # Pod termination grace period (seconds).
   # When null (default), the chart derives a safe grace period automatically:
-  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 25) (60s with defaults)
-  # - gracefulShutdown.enabled: false -> 60s (covers server PR #41143's built-in 5s + 10s + 15s = 30s default plus post-HTTP teardown)
+  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 30) (65s with 10/10/15 defaults; also reads literal MM_SERVICESETTINGS_SHUTDOWN*/WEBSOCKETDRAINSECONDS values from extraEnv)
+  # - gracefulShutdown.enabled: false -> 60s (floor; covers server built-in shutdown defaults plus post-HTTP teardown)
   # Set an explicit integer to override. Explicit overrides are taken verbatim,
   # including values below the drain budget.
   terminationGracePeriodSeconds: null
@@ -114,7 +114,7 @@ mattermostApp:
   # Older server versions safely ignore unknown MM_SERVICESETTINGS_* env vars.
   gracefulShutdown:
     enabled: true
-    shutdownDelaySeconds: 5
+    shutdownDelaySeconds: 10
     webSocketDrainSeconds: 10
     shutdownTimeoutSeconds: 15
 
