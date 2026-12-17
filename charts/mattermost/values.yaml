@@ -101,7 +101,7 @@ mattermostApp:
 
   # Pod termination grace period (seconds).
   # When null (default), the chart derives a safe grace period automatically:
-  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 30) (65s with 10/10/15 defaults; also reads literal MM_SERVICESETTINGS_SHUTDOWN*/WEBSOCKETDRAINSECONDS values from extraEnv)
+  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 30) (60s with 5/10/10 defaults, floored at 60s; also reads literal MM_SERVICESETTINGS_SHUTDOWN*/WEBSOCKETDRAINSECONDS values from extraEnv)
   # - gracefulShutdown.enabled: false -> 60s (floor; covers server built-in shutdown defaults plus post-HTTP teardown)
   # Set an explicit integer to override. Explicit overrides are taken verbatim,
   # including values below the drain budget.
@@ -114,9 +114,9 @@ mattermostApp:
   # Older server versions safely ignore unknown MM_SERVICESETTINGS_* env vars.
   gracefulShutdown:
     enabled: true
-    shutdownDelaySeconds: 10
+    shutdownDelaySeconds: 5
     webSocketDrainSeconds: 10
-    shutdownTimeoutSeconds: 15
+    shutdownTimeoutSeconds: 10
 
   # Kubernetes probe configuration (MM-73114 / PR #41141).
   # Defaults to legacyPing: true because the chart's default image (11.7)
