@@ -27,7 +27,15 @@ if [[ "$cluster_name" != "${CLUSTER_NAME}" ]]; then
     kind create cluster --name "$CLUSTER_NAME" --config "${KIND_CONFIG}" --wait 120s
 fi
 
-kubectl apply -f - <<'EOF'
+docker run --rm -u "$(id -u):$(id -g)" --interactive --network host \
+    --entrypoint '/bin/sh' \
+    -v "$HOME/.kube/config:/src/.kube/config" \
+    -v "$(pwd):/src" \
+    -w /src \
+    -e KUBECONFIG='/src/.kube/config' \
+    "${DOCKER_IMAGE_CT}" \
+    -c \
+    "kubectl apply -f - && kubectl rollout status deployment/postgres -n default --timeout=120s" <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -68,8 +76,6 @@ spec:
     - port: 5432
       targetPort: 5432
 EOF
-
-kubectl rollout status deployment/postgres -n default --timeout=120s
 
 docker run --rm -u "$(id -u):$(id -g)" --interactive --network host \
     --entrypoint '/bin/sh' \
