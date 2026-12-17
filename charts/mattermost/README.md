@@ -189,17 +189,17 @@ When enabled, the main application pods will delegate background tasks (schedule
 
 ## 2.6 Health Probes, Graceful Shutdown, and NetworkPolicy
 
-By default, the chart configures Mattermost to serve `/startupz`, `/livez`, and `/readyz` on a dedicated internal probe port (`8088`) via `MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088`. This port is declared only as a `containerPort` on the app container and is never exposed on the Service or Ingress.
+By default, `mattermostApp.probes.legacyPing` is `true` so the chart remains compatible with the default server image (`11.7`), targeting `/api/v4/system/ping` on `mattermostApp.service.internalPort` for `livenessProbe` and `readinessProbe` (and omitting `startupProbe`).
 
-**Backwards compatibility (`legacyPing`):** For older Mattermost server images that only expose `/api/v4/system/ping` on the main API port, set:
+**Dedicated probe port (opt-in):** For Mattermost server images that include the dedicated probe listener (`MM_SERVICESETTINGS_PROBELISTENADDRESS`), opt in by setting:
 
 ```yaml
 mattermostApp:
   probes:
-    legacyPing: true
+    legacyPing: false
 ```
 
-When `legacyPing: true`, the chart omits `MM_SERVICESETTINGS_PROBELISTENADDRESS`, the probe `containerPort`, and `startupProbe`, and configures `livenessProbe` and `readinessProbe` against `/api/v4/system/ping` on `mattermostApp.service.internalPort`.
+When `legacyPing: false`, the chart sets `MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088`, declares `8088` only as a `containerPort` (never exposed on the Service or Ingress), and configures `startupProbe` (`/startupz`, ~300s startup budget for DB migrations), `livenessProbe` (`/livez`), and `readinessProbe` (`/readyz`) against port `8088`.
 
 **Graceful shutdown:** The app Deployment sets `terminationGracePeriodSeconds: 75` and aligns server shutdown via `MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS=5`, `MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS=30`, and `MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS=15` (`mattermostApp.gracefulShutdown`).
 
@@ -211,7 +211,7 @@ mattermostApp:
     enabled: true
 ```
 
-Use `mattermostApp.networkPolicy.probeIngressFrom` to restrict probe ingress to specific node CIDRs if required by your cluster.
+Use `mattermostApp.networkPolicy.probeIngressFrom` to restrict probe ingress to specific node CIDRs if required by your cluster. **Warning:** An incorrect or overly restrictive `probeIngressFrom` will block kubelet probes and cause pods to fail readiness and restart.
 
 # 3. Install
 

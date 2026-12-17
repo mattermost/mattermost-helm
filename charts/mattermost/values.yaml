@@ -117,17 +117,17 @@ mattermostApp:
     shutdownTimeoutSeconds: 15
 
   # Kubernetes probe configuration (MM-73114 / PR #41141).
-  # By default, Mattermost serves /startupz, /livez, and /readyz on a dedicated
-  # probe listener (MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088), declared only
-  # as a containerPort and never exposed on the Service or Ingress.
+  # Defaults to legacyPing: true because the chart's default image (11.7)
+  # predates the dedicated probe listener and only exposes /api/v4/system/ping
+  # on the main API port.
   #
-  # Backwards compatibility: set legacyPing: true when running older Mattermost
-  # server images that only expose /api/v4/system/ping on the main API port.
-  # When legacyPing is true, MM_SERVICESETTINGS_PROBELISTENADDRESS and the
-  # dedicated probe containerPort are omitted, startupProbe is omitted, and
-  # livenessProbe and readinessProbe target /api/v4/system/ping on service.internalPort.
+  # Opt-in for newer Mattermost server images with dedicated probe listener
+  # support: set legacyPing: false. The server then serves /startupz, /livez,
+  # and /readyz on a dedicated internal probe port (default 8088) via
+  # MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088, declared only as a
+  # containerPort and never exposed on the Service or Ingress.
   probes:
-    legacyPing: false
+    legacyPing: true
     port: 8088
     startup:
       enabled: true
@@ -135,7 +135,9 @@ mattermostApp:
       initialDelaySeconds: 5
       periodSeconds: 5
       timeoutSeconds: 5
-      failureThreshold: 30
+      # ~300s total startup budget (5s initialDelay + 60 * 5s period = 305s) so
+      # DB migrations and plugin startup can finish before kubelet kills the pod.
+      failureThreshold: 60
     liveness:
       enabled: true
       path: /livez
@@ -220,6 +222,8 @@ mattermostApp:
     # Optional NetworkPolicyPeer list restricting which sources (e.g. node
     # ipBlocks) may reach the probe port. When empty, all sources (including
     # node kubelets) are allowed to reach the probe port.
+    # WARNING: An incorrect or overly restrictive probeIngressFrom will block
+    # kubelet probes, causing pods to fail readiness and restart.
     probeIngressFrom: []
     # Optional extra ingress rules appended to spec.ingress.
     extraIngress: []
