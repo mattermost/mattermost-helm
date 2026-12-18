@@ -83,8 +83,25 @@ mattermostApp:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
-      maxUnavailable: 1
+      maxUnavailable: 0
   revisionHistoryLimit: 2
+
+  # PodDisruptionBudget for the Mattermost app pods.
+  # Rendered only when enabled is true AND effective replicas > 1 (or
+  # autoscaling.enabled with minReplicas > 1) so single-replica installs are
+  # never blocked during node drains.
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+    maxUnavailable: null
+
+  # Soft topology spread across nodes to avoid co-locating all replicas on one
+  # node. Set to [] to disable. labelSelector defaults to the release's server
+  # pods when omitted.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
 
   service:
     name: mattermost-app

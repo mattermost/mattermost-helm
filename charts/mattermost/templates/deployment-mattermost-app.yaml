@@ -51,6 +51,24 @@ spec:
       tolerations:
       {{- toYaml .Values.mattermostApp.tolerations | nindent 6 }}
       {{- end }}
+      {{- if .Values.mattermostApp.topologySpreadConstraints }}
+      topologySpreadConstraints:
+      {{- range .Values.mattermostApp.topologySpreadConstraints }}
+      - maxSkew: {{ .maxSkew }}
+        topologyKey: {{ .topologyKey }}
+        whenUnsatisfiable: {{ .whenUnsatisfiable }}
+        {{- if .labelSelector }}
+        labelSelector:
+          {{- toYaml .labelSelector | nindent 10 }}
+        {{- else }}
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: {{ include "mattermost.name" $ }}
+            app.kubernetes.io/instance: {{ $.Release.Name }}
+            app.kubernetes.io/component: server
+        {{- end }}
+      {{- end }}
+      {{- end }}
       {{- if .Values.mattermostApp.securityContext }}
       securityContext:
         {{- toYaml .Values.mattermostApp.securityContext | nindent 8 }}
