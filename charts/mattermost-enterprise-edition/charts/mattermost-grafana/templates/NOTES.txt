@@ -1,3 +1,6 @@
+WARNING: The mattermost-grafana subchart is DEPRECATED along with mattermost-enterprise-edition and will be removed in a future release.
+Please migrate to mattermost/mattermost or mattermost/mattermost-operator and use an upstream monitoring stack such as kube-prometheus-stack.
+
 1. Get your '{{ .Values.server.adminUser }}' user password by running:
 
    kubectl get secret --namespace {{ .Release.Namespace }} {{ template "grafana.server.fullname" . }} -o jsonpath="{.data.grafana-admin-password}" | base64 --decode ; echo

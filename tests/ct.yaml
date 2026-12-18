@@ -1,8 +1,12 @@
 remote: origin
 target-branch: master
 chart-dirs:
-  - stable
-  - incubator
+  - charts
+excluded-charts:
+  - mattermost-enterprise-edition
+  - mattermost-team-edition
+  - focalboard
+  - mattermost-chaos-engine
 helm-extra-args: --timeout 5m0s
 helm-repo-extra-args:
   - incubator=--repository-config /tmp/helm/repo.yaml --repository-cache /tmp/helm/repository

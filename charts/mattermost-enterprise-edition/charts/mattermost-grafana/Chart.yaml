@@ -8,4 +8,5 @@ maintainers:
 name: mattermost-grafana
 sources:
 - https://github.com/grafana/grafana
-version: 0.3.6
+version: 0.3.7
+deprecated: true

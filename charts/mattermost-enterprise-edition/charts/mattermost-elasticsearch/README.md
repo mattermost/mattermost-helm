@@ -1,5 +1,7 @@
 # mattermost-elasticsearch
 
+> :warning: **DEPRECATED:** This subchart is deprecated along with `mattermost-enterprise-edition` and will be removed in a future release. For Mattermost deployments, migrate to [`charts/mattermost`](../../../mattermost/) or [`charts/mattermost-operator`](../../../mattermost-operator/) and use a managed or upstream OpenSearch/Elasticsearch chart.
+
 Based on https://github.com/pires/kubernetes-elasticsearch-cluster and https://github.com/clockworksoul/helm-elasticsearch.
 
 ### Important Notes

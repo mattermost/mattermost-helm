@@ -1,6 +1,8 @@
 # Mattermost Enterprise Edition Helm Chart
 
-> :warning: **This helm chart is no longer supported.** For deploying Mattermost, use our Mattermost Operator [here](../mattermost-operator/). Additionally, we recommend migrating any existing Helm deployments to the Mattermost Operator to guarantee ongoing support and better management capabilities.
+> :warning: **DEPRECATED:** This Helm chart is deprecated and will be removed in a future release. Please migrate to one of the two official Mattermost Server charts:
+> - [`charts/mattermost`](../mattermost/) — Non-operator chart (namespace-scoped RBAC only, external PostgreSQL and S3-compatible storage).
+> - [`charts/mattermost-operator`](../mattermost-operator/) — Operator-based chart (cluster-scoped RBAC, full lifecycle automation via `Mattermost` CRDs).
 
 This is the Helm chart for the Mattermost Enterprise Edition. It is subject to changes, but is used by Mattermost internally to run CI servers and our [community.mattermost.com](https://community.mattermost.com) server. To learn more about Helm charts, [see the Helm docs](https://helm.sh/docs/).
 

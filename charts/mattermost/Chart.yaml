@@ -2,8 +2,8 @@ apiVersion: v2
 description: Mattermost enterprise edition server deployment without Mattermost Operator.
 name: mattermost
 type: application
-version: 2.8.1
-appVersion: 11.7
+version: 2.8.2
+appVersion: "11.7"
 keywords:
 - mattermost
 - communication
