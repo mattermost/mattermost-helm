@@ -55,6 +55,16 @@ global:
       nodeSelector: {}
       affinity: {}
       tolerations: []
+      # Optional: Enable the jobserver HTTP health listener (--health-address)
+      # serving /livez. Requires Mattermost v12.4 and above.
+      healthProbe:
+        enabled: false
+        port: 8068
+        path: /livez
+        initialDelaySeconds: 10
+        periodSeconds: 15
+        timeoutSeconds: 5
+        failureThreshold: 3
       extraEnv: []
 
 
