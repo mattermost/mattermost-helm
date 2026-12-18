@@ -133,7 +133,7 @@ spec:
         - name: MM_CLUSTERSETTINGS_ENABLE
           value: "true"
         - name: MM_CLUSTERSETTINGS_CLUSTERNAME
-          value: "{{ default (include "mattermost.fullname" .) .Values.mattermostApp.cluster.clusterName }}"
+          value: {{ default (include "mattermost.fullname" .) .Values.mattermostApp.cluster.clusterName | quote }}
 {{- else if ne .Values.mattermostApp.cluster.enabled nil }}
         - name: MM_CLUSTERSETTINGS_ENABLE
           value: "false"
