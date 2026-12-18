@@ -35,6 +35,9 @@ spec:
         {{- .Values.mattermostApp.extraPodAnnotations | toYaml | nindent 8 }}
         {{- end }}
     spec:
+      {{- if ne .Values.global.features.jobserver.terminationGracePeriodSeconds nil }}
+      terminationGracePeriodSeconds: {{ .Values.global.features.jobserver.terminationGracePeriodSeconds }}
+      {{- end }}
       {{- if .Values.global.features.jobserver.nodeSelector }}
       nodeSelector:
         {{- toYaml .Values.global.features.jobserver.nodeSelector | nindent 8 }}
@@ -64,15 +67,53 @@ spec:
         - name: MM_CONFIG
           valueFrom:
             secretKeyRef:
-           {{- if .Values.global.features.database.existingDatabaseSecret }}
+           {{- if and .Values.global.features.database.existingDatabaseSecret .Values.global.features.database.existingDatabaseSecret.name }}
+              {{- $dbSecretKey := required "global.features.database.existingDatabaseSecret.key is required when global.features.database.existingDatabaseSecret.name is set" .Values.global.features.database.existingDatabaseSecret.key }}
               name: {{ .Values.global.features.database.existingDatabaseSecret.name }}
-              key: {{ .Values.global.features.database.existingDatabaseSecret.key }}
+              key: {{ $dbSecretKey }}
            {{- else }}
               name: {{ include "mattermost.fullname" . }}-mattermost-dbsecret
               key: mattermost.dbsecret
            {{- end }}
+{{- if eq .Values.global.features.fileStore.driver "amazons3" }}
+        - name: MM_FILESETTINGS_DRIVERNAME
+          value: "amazons3"
+        {{- if .Values.global.features.fileStore.bucket }}
+        - name: MM_FILESETTINGS_AMAZONS3BUCKET
+          value: "{{ .Values.global.features.fileStore.bucket }}"
+        {{- end }}
+        {{- if .Values.global.features.fileStore.region }}
+        - name: MM_FILESETTINGS_AMAZONS3REGION
+          value: "{{ .Values.global.features.fileStore.region }}"
+        {{- end }}
+        {{- if .Values.global.features.fileStore.url }}
+        - name: MM_FILESETTINGS_AMAZONS3ENDPOINT
+          value: "{{ .Values.global.features.fileStore.url }}"
+        {{- end }}
+        {{- if .Values.global.features.fileStore.existingSecret.name }}
+        - name: MM_FILESETTINGS_AMAZONS3ACCESSKEYID
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.global.features.fileStore.existingSecret.name }}
+              key: {{ .Values.global.features.fileStore.existingSecret.accessKeyIdKey }}
+        - name: MM_FILESETTINGS_AMAZONS3SECRETACCESSKEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.global.features.fileStore.existingSecret.name }}
+              key: {{ .Values.global.features.fileStore.existingSecret.secretAccessKeyKey }}
+        {{- else if .Values.global.features.fileStore.accessKeyId }}
+        - name: MM_FILESETTINGS_AMAZONS3ACCESSKEYID
+          value: "{{ .Values.global.features.fileStore.accessKeyId }}"
+        - name: MM_FILESETTINGS_AMAZONS3SECRETACCESSKEY
+          value: "{{ .Values.global.features.fileStore.secretAccessKey }}"
+        {{- end }}
+{{- end }}
         {{- with .Values.global.features.jobserver.extraEnv }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with .Values.global.features.jobserver.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
         {{- end }}
         volumeMounts:
         {{- if .Values.global.existingLicenseSecret.name }}
