@@ -3,6 +3,22 @@ entries:
   focalboard:
   - apiVersion: v2
     appVersion: 0.6.7
+    created: "2026-12-18T14:11:40.033414613Z"
+    deprecated: true
+    description: Focalboard Server
+    digest: 94c00c0e25d4086c8ebd608ab19d1c7169cd8a2214da78eb84eddc96876208c7
+    keywords:
+    - focalboard
+    - mattermost
+    maintainers:
+    - name: stafot
+    name: focalboard
+    type: application
+    urls:
+    - https://github.com/mattermost/mattermost-helm/releases/download/focalboard-0.5.1/focalboard-0.5.1.tgz
+    version: 0.5.1
+  - apiVersion: v2
+    appVersion: 0.6.7
     created: "2022-04-14T09:58:23.521958721Z"
     description: Focalboard Server
     digest: d1285fcfc260966e70b8e4d25dfc15ca59de11ddaa3b892db518e07eb560c515
@@ -32,6 +48,34 @@ entries:
     - https://github.com/mattermost/mattermost-helm/releases/download/focalboard-0.4.0/focalboard-0.4.0.tgz
     version: 0.4.0
   mattermost:
+  - apiVersion: v2
+    appVersion: "11.7"
+    created: "2026-12-18T14:11:40.146898067Z"
+    description: Mattermost enterprise edition server deployment without Mattermost
+      Operator.
+    digest: 3d7ed60994168237835df40a1ddcd29d79e668344fa64b1b547c88292f74479a
+    home: https://mattermost.com
+    icon: http://www.mattermost.org/wp-content/uploads/2016/04/icon.png
+    keywords:
+    - mattermost
+    - communication
+    - messaging
+    - team collaboration
+    maintainers:
+    - email: joram@mattermost.com
+      name: jwilander
+    - email: daniel@mattermost.com
+      name: DSchalla
+    - email: andre.leite@mattermost.com
+      name: andrleite
+    name: mattermost
+    sources:
+    - https://github.com/mattermost/mattermost-server
+    - https://github.com/mattermost/mattermost-helm
+    type: application
+    urls:
+    - https://github.com/mattermost/mattermost-helm/releases/download/mattermost-2.8.2/mattermost-2.8.2.tgz
+    version: 2.8.2
   - apiVersion: v2
     appVersion: "11.7"
     created: "2026-08-20T14:46:14.911092844Z"
@@ -319,6 +363,16 @@ entries:
     version: 0.1.0
   mattermost-chaos-engine:
   - apiVersion: v2
+    created: "2026-12-18T14:11:40.370563215Z"
+    deprecated: true
+    description: A Helm chart for Kubernetes and Mattermost Application Chaos Engine
+    digest: e7108487a736985410692c7f6a0d7149f0303bb6c3c6a27a75b5a5d70eb1d84c
+    name: mattermost-chaos-engine
+    type: application
+    urls:
+    - https://github.com/mattermost/mattermost-helm/releases/download/mattermost-chaos-engine-0.2.1/mattermost-chaos-engine-0.2.1.tgz
+    version: 0.2.1
+  - apiVersion: v2
     created: "2022-04-14T09:58:23.608214958Z"
     description: A Helm chart for Kubernetes and Mattermost Application Chaos Engine
     digest: 913fdf54297f2fb821ba1d1d442162c5a90812a069b854729db7eaa52a47a6ef
@@ -347,6 +401,53 @@ entries:
     - https://github.com/mattermost/mattermost-helm/releases/download/mattermost-chaos-engine-0.1.0/mattermost-chaos-engine-0.1.0.tgz
     version: 0.1.0
   mattermost-enterprise-edition:
+  - apiVersion: v2
+    appVersion: 12.2.1
+    created: "2026-12-18T14:11:40.517838658Z"
+    dependencies:
+    - name: mattermost-elasticsearch
+      repository: ""
+      version: 0.1.1
+    - name: mattermost-grafana
+      repository: ""
+      version: 0.3.7
+    - condition: global.features.database.useInternal
+      name: mysqlha
+      repository: https://charts.helm.sh/incubator
+      version: 2.0.0
+    - condition: minio.enabled
+      name: minio
+      repository: https://charts.helm.sh/stable
+      version: 5.0.26
+    - condition: global.features.grafana.enabled
+      name: prometheus
+      repository: https://charts.helm.sh/stable
+      version: 11.4.0
+    deprecated: true
+    description: Mattermost Enterprise server with high availitibity.
+    digest: fc2c6a1f63561d6e4340555949112f74116840fe2785f1c063b6e2da564eaa82
+    home: https://mattermost.com
+    icon: http://www.mattermost.org/wp-content/uploads/2016/04/icon.png
+    keywords:
+    - mattermost
+    - communication
+    - messaging
+    - team colaboration
+    maintainers:
+    - email: joram@mattermost.com
+      name: jwilander
+    - email: stylianos@mattermost.com
+      name: stylianosrigas
+    - email: spiros.economakis@mattermost.com
+      name: spirosoik
+    name: mattermost-enterprise-edition
+    sources:
+    - https://github.com/mattermost/mattermost-server
+    - https://github.com/mattermost/mattermost-helm
+    type: application
+    urls:
+    - https://github.com/mattermost/mattermost-helm/releases/download/mattermost-enterprise-edition-2.6.113/mattermost-enterprise-edition-2.6.113.tgz
+    version: 2.6.113
   - apiVersion: v2
     appVersion: 12.2.1
     created: "2026-12-17T11:09:35.478189888Z"
@@ -9194,6 +9295,31 @@ entries:
   mattermost-team-edition:
   - apiVersion: v2
     appVersion: 12.2.1
+    created: "2026-12-18T14:11:41.058436211Z"
+    dependencies:
+    - condition: mysql.enabled
+      name: mysql
+      repository: https://charts.helm.sh/stable
+      version: 1.6.4
+    deprecated: true
+    description: Mattermost Team Edition server.
+    digest: fe815e0d06417534af55e737c43552d4682bdd3929095b9332d85624d0bcd6c7
+    home: https://mattermost.com
+    icon: http://www.mattermost.org/wp-content/uploads/2016/04/icon.png
+    keywords:
+    - mattermost
+    - communication
+    - team collaboration
+    name: mattermost-team-edition
+    sources:
+    - https://github.com/mattermost/mattermost-server
+    - https://github.com/mattermost/mattermost-helm
+    type: application
+    urls:
+    - https://github.com/mattermost/mattermost-helm/releases/download/mattermost-team-edition-6.6.116/mattermost-team-edition-6.6.116.tgz
+    version: 6.6.116
+  - apiVersion: v2
+    appVersion: 12.2.1
     created: "2026-12-17T11:09:36.001787535Z"
     dependencies:
     - condition: mysql.enabled
@@ -13216,4 +13342,4 @@ entries:
     urls:
     - https://github.com/mattermost/mattermost-helm/releases/download/mattermost-team-edition-3.2.0/mattermost-team-edition-3.2.0.tgz
     version: 3.2.0
-generated: "2026-12-17T11:09:36.003707414Z"
+generated: "2026-12-18T14:11:41.062359761Z"
