@@ -63,18 +63,6 @@ global:
         limits:
           cpu: 500m
           memory: 512Mi
-      # Optional: Enable the jobserver HTTP health listener (--health-address)
-      # serving /livez. Requires a Mattermost server image with jobserver health
-      # listener support (MM-73114 / PR #41141). Disabled by default for
-      # backwards compatibility with older server images.
-      healthProbe:
-        enabled: false
-        port: 8068
-        path: /livez
-        initialDelaySeconds: 10
-        periodSeconds: 15
-        timeoutSeconds: 5
-        failureThreshold: 3
       extraEnv: []
 
 
