@@ -1,0 +1,82 @@
+{{- if and .Values.mattermostApp.networkPolicy .Values.mattermostApp.networkPolicy.enabled -}}
+{{- $legacyPing := and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing -}}
+{{- $jobserverProbe := and .Values.global.features.jobserver.enabled .Values.global.features.jobserver.healthProbe .Values.global.features.jobserver.healthProbe.enabled -}}
+{{- if and (or (not $legacyPing) $jobserverProbe) (not .Values.mattermostApp.networkPolicy.probeIngressFrom) -}}
+{{- fail "mattermostApp.networkPolicy.probeIngressFrom must be set (e.g. your cluster node CIDRs) when mattermostApp.networkPolicy.enabled is true with a dedicated probe port" -}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "mattermost.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "mattermost.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/component: server
+    helm.sh/chart: {{ include "mattermost.chart" . }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "mattermost.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: server
+  policyTypes:
+    - Ingress
+  ingress:
+    {{- if not $legacyPing }}
+    - from:
+        {{- toYaml .Values.mattermostApp.networkPolicy.probeIngressFrom | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.probes.port }}
+    {{- end }}
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.internalPort }}
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.metricsPort }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "mattermost.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: server
+      ports:
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.clusterPort }}
+        - protocol: TCP
+          port: {{ .Values.mattermostApp.service.gossipPort }}
+        - protocol: UDP
+          port: {{ .Values.mattermostApp.service.gossipPort }}
+    {{- with .Values.mattermostApp.networkPolicy.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- if $jobserverProbe }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "mattermost.jobserver.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "mattermost.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/component: {{ .Values.global.features.jobserver.name }}
+    helm.sh/chart: {{ include "mattermost.chart" . }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "mattermost.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: {{ .Values.global.features.jobserver.name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        {{- toYaml .Values.mattermostApp.networkPolicy.probeIngressFrom | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.global.features.jobserver.healthProbe.port }}
+{{- end }}
+{{- end -}}

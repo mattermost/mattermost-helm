@@ -35,6 +35,11 @@ spec:
         {{- .Values.mattermostApp.extraPodAnnotations | toYaml | nindent 8 }}
         {{- end }}
     spec:
+      {{- $jsGracePeriod := 60 }}
+      {{- if ne .Values.global.features.jobserver.terminationGracePeriodSeconds nil }}
+      {{- $jsGracePeriod = .Values.global.features.jobserver.terminationGracePeriodSeconds }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $jsGracePeriod }}
       {{- if .Values.global.features.jobserver.nodeSelector }}
       nodeSelector:
         {{- toYaml .Values.global.features.jobserver.nodeSelector | nindent 8 }}
@@ -59,7 +64,26 @@ spec:
       - name: {{ include "mattermost.name" . }}-jobserver
         image: "{{ .Values.mattermostApp.image.repository }}:{{ .Values.mattermostApp.image.tag }}"
         imagePullPolicy: {{ .Values.mattermostApp.image.pullPolicy }}
+        {{- if .Values.mattermostApp.containerSecurityContext }}
+        securityContext:
+          {{- toYaml .Values.mattermostApp.containerSecurityContext | nindent 10 }}
+        {{- end }}
+        {{- if and .Values.global.features.jobserver.healthProbe .Values.global.features.jobserver.healthProbe.enabled }}
+        command: ["mattermost", "jobserver", "--health-address=:{{ .Values.global.features.jobserver.healthProbe.port }}"]
+        ports:
+        - containerPort: {{ .Values.global.features.jobserver.healthProbe.port }}
+          name: health
+        livenessProbe:
+          initialDelaySeconds: {{ .Values.global.features.jobserver.healthProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.global.features.jobserver.healthProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.global.features.jobserver.healthProbe.timeoutSeconds }}
+          failureThreshold: {{ .Values.global.features.jobserver.healthProbe.failureThreshold }}
+          httpGet:
+            path: {{ .Values.global.features.jobserver.healthProbe.path }}
+            port: {{ .Values.global.features.jobserver.healthProbe.port }}
+        {{- else }}
         command: ["mattermost", "jobserver"]
+        {{- end }}
         env:
         - name: MM_CONFIG
           valueFrom:
