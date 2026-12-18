@@ -104,8 +104,6 @@ spec:
         {{- if .Values.global.features.fileStore.url }}
         - name: MM_FILESETTINGS_AMAZONS3ENDPOINT
           value: "{{ .Values.global.features.fileStore.url }}"
-        - name: MM_FILESETTINGS_AMAZONS3SSL
-          value: "true"
         {{- end }}
         {{- if .Values.global.features.fileStore.existingSecret.name }}
         - name: MM_FILESETTINGS_AMAZONS3ACCESSKEYID
