@@ -88,7 +88,7 @@ mattermostApp:
 
   # PodDisruptionBudget for the Mattermost app pods.
   # Rendered only when enabled is true AND effective replicas > 1 (or
-  # autoscaling.enabled with minReplicas > 1) so single-replica installs are
+  # minReplicas > 1 when autoscaling is enabled) so single-replica installs are
   # never blocked during node drains. Set enabled: false to opt out (e.g.
   # when a PodDisruptionBudget is already managed externally).
   podDisruptionBudget:

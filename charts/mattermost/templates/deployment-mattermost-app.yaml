@@ -53,20 +53,13 @@ spec:
       {{- end }}
       {{- if .Values.mattermostApp.topologySpreadConstraints }}
       topologySpreadConstraints:
+      {{- $defaultSelector := dict "matchLabels" (dict "app.kubernetes.io/name" (include "mattermost.name" .) "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/component" "server") }}
       {{- range .Values.mattermostApp.topologySpreadConstraints }}
-      - maxSkew: {{ .maxSkew }}
-        topologyKey: {{ .topologyKey }}
-        whenUnsatisfiable: {{ .whenUnsatisfiable }}
-        {{- if .labelSelector }}
-        labelSelector:
-          {{- toYaml .labelSelector | nindent 10 }}
-        {{- else }}
-        labelSelector:
-          matchLabels:
-            app.kubernetes.io/name: {{ include "mattermost.name" $ }}
-            app.kubernetes.io/instance: {{ $.Release.Name }}
-            app.kubernetes.io/component: server
-        {{- end }}
+      {{- $constraint := deepCopy . }}
+      {{- if not $constraint.labelSelector }}
+      {{- $_ := set $constraint "labelSelector" $defaultSelector }}
+      {{- end }}
+      - {{ toYaml $constraint | nindent 8 | trim }}
       {{- end }}
       {{- end }}
       {{- if .Values.mattermostApp.securityContext }}

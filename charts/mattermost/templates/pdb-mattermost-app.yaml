@@ -1,7 +1,11 @@
 {{- $effectiveReplicas := int (include "mattermost.app.effectiveReplicas" .) -}}
-{{- $hasMultipleReplicas := or (gt $effectiveReplicas 1) (and .Values.mattermostApp.autoscaling.enabled (gt (int .Values.mattermostApp.autoscaling.minReplicas) 1)) -}}
-{{- if and .Values.mattermostApp.podDisruptionBudget .Values.mattermostApp.podDisruptionBudget.enabled $hasMultipleReplicas -}}
+{{- $minReplicas := ternary (int .Values.mattermostApp.autoscaling.minReplicas) $effectiveReplicas .Values.mattermostApp.autoscaling.enabled -}}
+{{- if and .Values.mattermostApp.podDisruptionBudget .Values.mattermostApp.podDisruptionBudget.enabled (gt $minReplicas 1) -}}
+{{- if semverCompare ">= 1.21-0" .Capabilities.KubeVersion.Version }}
 apiVersion: policy/v1
+{{- else }}
+apiVersion: policy/v1beta1
+{{- end }}
 kind: PodDisruptionBudget
 metadata:
   name: {{ include "mattermost.fullname" . }}
