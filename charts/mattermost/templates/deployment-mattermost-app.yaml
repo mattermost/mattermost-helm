@@ -51,6 +51,17 @@ spec:
       tolerations:
       {{- toYaml .Values.mattermostApp.tolerations | nindent 6 }}
       {{- end }}
+      {{- if .Values.mattermostApp.topologySpreadConstraints }}
+      topologySpreadConstraints:
+      {{- $defaultSelector := dict "matchLabels" (dict "app.kubernetes.io/name" (include "mattermost.name" .) "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/component" "server") }}
+      {{- range .Values.mattermostApp.topologySpreadConstraints }}
+      {{- $constraint := deepCopy . }}
+      {{- if kindIs "invalid" $constraint.labelSelector }}
+      {{- $_ := set $constraint "labelSelector" $defaultSelector }}
+      {{- end }}
+      - {{ toYaml $constraint | nindent 8 | trim }}
+      {{- end }}
+      {{- end }}
       {{- if .Values.mattermostApp.securityContext }}
       securityContext:
         {{- toYaml .Values.mattermostApp.securityContext | nindent 8 }}

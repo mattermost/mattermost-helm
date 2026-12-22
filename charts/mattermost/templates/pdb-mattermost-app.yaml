@@ -1,0 +1,29 @@
+{{- $effectiveReplicas := int (include "mattermost.app.effectiveReplicas" .) -}}
+{{- $minReplicas := ternary (int .Values.mattermostApp.autoscaling.minReplicas) $effectiveReplicas .Values.mattermostApp.autoscaling.enabled -}}
+{{- if and .Values.mattermostApp.podDisruptionBudget .Values.mattermostApp.podDisruptionBudget.enabled (gt $minReplicas 1) -}}
+{{- if semverCompare ">= 1.21-0" .Capabilities.KubeVersion.Version }}
+apiVersion: policy/v1
+{{- else }}
+apiVersion: policy/v1beta1
+{{- end }}
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "mattermost.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "mattermost.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/component: server
+    helm.sh/chart: {{ include "mattermost.chart" . }}
+spec:
+  {{- if ne .Values.mattermostApp.podDisruptionBudget.minAvailable nil }}
+  minAvailable: {{ .Values.mattermostApp.podDisruptionBudget.minAvailable }}
+  {{- else if ne .Values.mattermostApp.podDisruptionBudget.maxUnavailable nil }}
+  maxUnavailable: {{ .Values.mattermostApp.podDisruptionBudget.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "mattermost.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: server
+{{- end -}}
