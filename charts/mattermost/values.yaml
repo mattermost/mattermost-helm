@@ -55,19 +55,6 @@ global:
       nodeSelector: {}
       affinity: {}
       tolerations: []
-      terminationGracePeriodSeconds: 60
-      # Optional: Enable the jobserver HTTP health listener (--health-address)
-      # serving /livez. Requires a Mattermost server image with jobserver health
-      # listener support (MM-73114 / PR #41141). Disabled by default for
-      # backwards compatibility with older server images.
-      healthProbe:
-        enabled: false
-        port: 8068
-        path: /livez
-        initialDelaySeconds: 10
-        periodSeconds: 15
-        timeoutSeconds: 5
-        failureThreshold: 3
       extraEnv: []
 
 
@@ -221,14 +208,13 @@ mattermostApp:
   # metrics, and intra-cluster gossip/cluster traffic.
   networkPolicy:
     enabled: false
-    # REQUIRED when networkPolicy.enabled is true and a dedicated probe port is
-    # active (probes.legacyPing: false or jobserver.healthProbe.enabled: true):
-    # NetworkPolicyPeer list specifying which sources (e.g. cluster node
-    # ipBlocks) may reach the dedicated probe port (probes.port / jobserver
-    # healthProbe.port). Template rendering fails if empty in those modes so
-    # dedicated probe ports are never silently exposed to all CIDRs.
-    # Under legacyPing: true (default) with jobserver.healthProbe disabled,
-    # probes share service.internalPort (8065), which is allowed for API traffic.
+    # REQUIRED when networkPolicy.enabled is true and probes.legacyPing is false
+    # (dedicated probe port active): NetworkPolicyPeer list specifying which
+    # sources (e.g. cluster node ipBlocks) may reach the dedicated probe port
+    # (probes.port). Template rendering fails if empty in that mode so the
+    # dedicated probe port is never silently exposed to all CIDRs.
+    # Under legacyPing: true (default), probes share service.internalPort (8065),
+    # which is allowed for API traffic.
     # WARNING: An incorrect or overly restrictive probeIngressFrom will block
     # kubelet probes, causing pods to fail readiness and restart.
     probeIngressFrom: []
