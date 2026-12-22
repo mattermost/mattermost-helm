@@ -56,7 +56,7 @@ spec:
       {{- $defaultSelector := dict "matchLabels" (dict "app.kubernetes.io/name" (include "mattermost.name" .) "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/component" "server") }}
       {{- range .Values.mattermostApp.topologySpreadConstraints }}
       {{- $constraint := deepCopy . }}
-      {{- if not $constraint.labelSelector }}
+      {{- if kindIs "invalid" $constraint.labelSelector }}
       {{- $_ := set $constraint "labelSelector" $defaultSelector }}
       {{- end }}
       - {{ toYaml $constraint | nindent 8 | trim }}
