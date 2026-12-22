@@ -130,10 +130,6 @@ spec:
       - name: {{ include "mattermost.name" . }}
         image: "{{ .Values.mattermostApp.image.repository }}:{{ .Values.mattermostApp.image.tag }}"
         imagePullPolicy: {{ .Values.mattermostApp.image.pullPolicy }}
-        {{- if .Values.mattermostApp.containerSecurityContext }}
-        securityContext:
-          {{- toYaml .Values.mattermostApp.containerSecurityContext | nindent 10 }}
-        {{- end }}
         ports:
         - containerPort: {{ .Values.mattermostApp.service.internalPort }}
           name: api

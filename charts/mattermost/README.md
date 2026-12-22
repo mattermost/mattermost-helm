@@ -203,10 +203,12 @@ When `legacyPing: false`, the chart sets `MM_SERVICESETTINGS_PROBELISTENADDRESS=
 
 **Graceful shutdown:** The app Deployment aligns server shutdown via `MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS=5`, `MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS=10`, and `MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS=10` (`mattermostApp.gracefulShutdown`). When `mattermostApp.terminationGracePeriodSeconds` is `null` (default), it derives `max(60, delay + drain + timeout + 30)` (`60` seconds with defaults since `5 + 10 + 10 + 30 = 55` hits the `60`s floor, also honoring literal `MM_SERVICESETTINGS_SHUTDOWN*`/`WEBSOCKETDRAINSECONDS` overrides in `extraEnv`) when `gracefulShutdown.enabled` is `true`, and `60` seconds when `gracefulShutdown.enabled` is `false`. Set `mattermostApp.terminationGracePeriodSeconds` explicitly to override (explicit values are taken verbatim, including values below the drain budget). When `gracefulShutdown.enabled` is `false`, or when shutdown overrides in `extraEnv` use `valueFrom`, those values cannot be derived at template time and require an explicit `terminationGracePeriodSeconds`.
 
-**NetworkPolicy (opt-in):** Disabled by default (`mattermostApp.networkPolicy.enabled: false`). When enabled, you must set `mattermostApp.networkPolicy.probeIngressFrom` to your cluster's node CIDRs (template rendering fails if it is empty so the probe port is never silently opened to all pods and CIDRs):
+**NetworkPolicy (opt-in):** Disabled by default (`mattermostApp.networkPolicy.enabled: false`). When enabled, user traffic on `mattermostApp.service.internalPort` and metrics traffic stay allowed from any source; cluster and gossip ports are limited to the release's app pods. With `probes.legacyPing: false`, you must also set `mattermostApp.networkPolicy.probeIngressFrom` to your cluster's node CIDRs (template rendering fails if it is empty):
 
 ```yaml
 mattermostApp:
+  probes:
+    legacyPing: false
   networkPolicy:
     enabled: true
     probeIngressFrom:
@@ -214,7 +216,7 @@ mattermostApp:
           cidr: 10.0.0.0/16
 ```
 
-**Warning:** An incorrect or overly restrictive `probeIngressFrom` will block kubelet probes and cause pods to fail readiness and restart. Under `legacyPing: true`, `probeIngressFrom` applies to `mattermostApp.service.internalPort`; use `mattermostApp.networkPolicy.extraIngress` to allow API client/ingress traffic on that port.
+**Warning:** An incorrect or overly restrictive `probeIngressFrom` will block kubelet probes and cause pods to fail readiness and restart. Under `legacyPing: true` (default), probes use `mattermostApp.service.internalPort` and `probeIngressFrom` is ignored. Use `mattermostApp.networkPolicy.extraIngress` to add further ingress rules.
 
 # 3. Install
 

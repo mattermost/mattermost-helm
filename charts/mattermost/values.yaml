@@ -193,14 +193,6 @@ mattermostApp:
     # runAsUser: 2000
     # runAsNonRoot: true
 
-  containerSecurityContext: {}
-    # allowPrivilegeEscalation: false
-    # readOnlyRootFilesystem: true
-    # runAsNonRoot: true
-    # capabilities:
-    #   drop:
-    #     - ALL
-
   # OPTIONAL: NetworkPolicy for Mattermost pods (opt-in, disabled by default).
   # To enable, set mattermostApp.networkPolicy.enabled: true.
   # Allows node/kubelet ingress to the dedicated probe port (default 8088, or
