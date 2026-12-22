@@ -89,11 +89,12 @@ mattermostApp:
   # PodDisruptionBudget for the Mattermost app pods.
   # Rendered only when enabled is true AND effective replicas > 1 (or
   # autoscaling.enabled with minReplicas > 1) so single-replica installs are
-  # never blocked during node drains.
+  # never blocked during node drains. Set enabled: false to opt out (e.g.
+  # when a PodDisruptionBudget is already managed externally).
   podDisruptionBudget:
     enabled: true
-    minAvailable: 1
-    maxUnavailable: null
+    minAvailable: null
+    maxUnavailable: 1
 
   # Soft topology spread across nodes to avoid co-locating all replicas on one
   # node. Set to [] to disable. labelSelector defaults to the release's server
