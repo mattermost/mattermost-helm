@@ -39,6 +39,39 @@ spec:
         {{- .Values.mattermostApp.extraPodAnnotations | toYaml | nindent 8 }}
         {{- end }}
     spec:
+      {{- $gracePeriod := 60 }}
+      {{- if ne .Values.mattermostApp.terminationGracePeriodSeconds nil }}
+      {{- $gracePeriod = .Values.mattermostApp.terminationGracePeriodSeconds }}
+      {{- else if and .Values.mattermostApp.gracefulShutdown .Values.mattermostApp.gracefulShutdown.enabled }}
+      {{- $delay := 5 }}
+      {{- if and (ne .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds nil) (ge (int .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds) 0) }}
+      {{- $delay = int .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds }}
+      {{- end }}
+      {{- $drain := 10 }}
+      {{- if and (ne .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds nil) (ge (int .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds) 0) }}
+      {{- $drain = int .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds }}
+      {{- end }}
+      {{- $timeout := 10 }}
+      {{- if and (ne .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds nil) (gt (int .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds) 0) }}
+      {{- $timeout = int .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds }}
+      {{- end }}
+      {{- range .Values.mattermostApp.extraEnv }}
+      {{- if and (hasKey . "value") (ne .value nil) }}
+      {{- if and (eq .name "MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS") (regexMatch "^[0-9]+$" (toString .value)) }}
+      {{- $delay = int .value }}
+      {{- else if and (eq .name "MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS") (regexMatch "^[0-9]+$" (toString .value)) }}
+      {{- $drain = int .value }}
+      {{- else if and (eq .name "MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS") (regexMatch "^[0-9]+$" (toString .value)) (gt (int .value) 0) }}
+      {{- $timeout = int .value }}
+      {{- end }}
+      {{- end }}
+      {{- end }}
+      {{- $derived := add $delay $drain $timeout 30 }}
+      {{- if gt $derived $gracePeriod }}
+      {{- $gracePeriod = $derived }}
+      {{- end }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $gracePeriod }}
       {{- if .Values.mattermostApp.nodeSelector }}
       nodeSelector:
         {{- toYaml .Values.mattermostApp.nodeSelector | nindent 8 }}
@@ -106,6 +139,11 @@ spec:
           name: cluster
         - containerPort: {{ .Values.mattermostApp.service.gossipPort }}
           name: gossip
+        {{- if not (and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing) }}
+        - containerPort: {{ .Values.mattermostApp.probes.port }}
+          name: probes
+          protocol: TCP
+        {{- end }}
         env:
         - name: MM_CONFIG
           valueFrom:
@@ -122,11 +160,23 @@ spec:
           value: "{{ .Values.global.siteUrl }}"
         - name: MM_SERVICESETTINGS_LISTENADDRESS
           value: ":{{ .Values.mattermostApp.service.internalPort }}"
+        {{- if not (and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing) }}
+        - name: MM_SERVICESETTINGS_PROBELISTENADDRESS
+          value: ":{{ .Values.mattermostApp.probes.port }}"
+        {{- end }}
 {{- if .Values.global.features.jobserver.enabled }}
         - name: MM_JOBSETTINGS_RUNJOBS
           value: "false"
         - name: MM_JOBSETTINGS_RUNSCHEDULER
           value: "false"
+{{- end }}
+{{- if and .Values.mattermostApp.gracefulShutdown .Values.mattermostApp.gracefulShutdown.enabled }}
+        - name: MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS
+          value: "{{ .Values.mattermostApp.gracefulShutdown.shutdownDelaySeconds }}"
+        - name: MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS
+          value: "{{ .Values.mattermostApp.gracefulShutdown.webSocketDrainSeconds }}"
+        - name: MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS
+          value: "{{ .Values.mattermostApp.gracefulShutdown.shutdownTimeoutSeconds }}"
 {{- end }}
 {{- if eq .Values.global.features.fileStore.driver "amazons3" }}
         - name: MM_FILESETTINGS_DRIVERNAME
@@ -168,6 +218,7 @@ spec:
         envFrom:
           {{- toYaml . | nindent 10 }}
         {{- end }}
+        {{- if and .Values.mattermostApp.probes .Values.mattermostApp.probes.legacyPing }}
         livenessProbe:
           initialDelaySeconds: 90
           timeoutSeconds: 5
@@ -182,6 +233,38 @@ spec:
           httpGet:
             path: /api/v4/system/ping
             port: {{ .Values.mattermostApp.service.internalPort }}
+        {{- else }}
+        {{- if .Values.mattermostApp.probes.startup.enabled }}
+        startupProbe:
+          initialDelaySeconds: {{ .Values.mattermostApp.probes.startup.initialDelaySeconds }}
+          periodSeconds: {{ .Values.mattermostApp.probes.startup.periodSeconds }}
+          timeoutSeconds: {{ .Values.mattermostApp.probes.startup.timeoutSeconds }}
+          failureThreshold: {{ .Values.mattermostApp.probes.startup.failureThreshold }}
+          httpGet:
+            path: {{ .Values.mattermostApp.probes.startup.path }}
+            port: {{ .Values.mattermostApp.probes.port }}
+        {{- end }}
+        {{- if .Values.mattermostApp.probes.liveness.enabled }}
+        livenessProbe:
+          initialDelaySeconds: {{ .Values.mattermostApp.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.mattermostApp.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.mattermostApp.probes.liveness.timeoutSeconds }}
+          failureThreshold: {{ .Values.mattermostApp.probes.liveness.failureThreshold }}
+          httpGet:
+            path: {{ .Values.mattermostApp.probes.liveness.path }}
+            port: {{ .Values.mattermostApp.probes.port }}
+        {{- end }}
+        {{- if .Values.mattermostApp.probes.readiness.enabled }}
+        readinessProbe:
+          initialDelaySeconds: {{ .Values.mattermostApp.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.mattermostApp.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.mattermostApp.probes.readiness.timeoutSeconds }}
+          failureThreshold: {{ .Values.mattermostApp.probes.readiness.failureThreshold }}
+          httpGet:
+            path: {{ .Values.mattermostApp.probes.readiness.path }}
+            port: {{ .Values.mattermostApp.probes.port }}
+        {{- end }}
+        {{- end }}
         volumeMounts:
         {{- if .Values.global.existingLicenseSecret.name }}
         - mountPath: /mattermost/{{.Values.global.existingLicenseSecret.key }}

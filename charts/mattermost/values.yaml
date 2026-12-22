@@ -86,6 +86,62 @@ mattermostApp:
       maxUnavailable: 1
   revisionHistoryLimit: 2
 
+  # Pod termination grace period (seconds).
+  # When null (default), the chart derives a safe grace period automatically:
+  # - gracefulShutdown.enabled: true  -> max(60, shutdownDelaySeconds + webSocketDrainSeconds + shutdownTimeoutSeconds + 30) (60s with 5/10/10 defaults, floored at 60s; also reads literal MM_SERVICESETTINGS_SHUTDOWN*/WEBSOCKETDRAINSECONDS values from extraEnv)
+  # - gracefulShutdown.enabled: false -> 60s (floor; covers server built-in shutdown defaults plus post-HTTP teardown)
+  # Set an explicit integer to override. Explicit overrides are taken verbatim,
+  # including values below the drain budget.
+  terminationGracePeriodSeconds: null
+
+  # Graceful shutdown alignment with Mattermost server (MM-73113 / PR #41143).
+  # Maps to MM_SERVICESETTINGS_SHUTDOWNDELAYSECONDS,
+  # MM_SERVICESETTINGS_WEBSOCKETDRAINSECONDS, and
+  # MM_SERVICESETTINGS_SHUTDOWNTIMEOUTSECONDS.
+  # Older server versions safely ignore unknown MM_SERVICESETTINGS_* env vars.
+  gracefulShutdown:
+    enabled: true
+    shutdownDelaySeconds: 5
+    webSocketDrainSeconds: 10
+    shutdownTimeoutSeconds: 10
+
+  # Kubernetes probe configuration (MM-73114 / PR #41141).
+  # Defaults to legacyPing: true because the chart's default image (11.7)
+  # predates the dedicated probe listener and only exposes /api/v4/system/ping
+  # on the main API port.
+  #
+  # Opt-in for newer Mattermost server images with dedicated probe listener
+  # support: set legacyPing: false. The server then serves /startupz, /livez,
+  # and /readyz on a dedicated internal probe port (default 8088) via
+  # MM_SERVICESETTINGS_PROBELISTENADDRESS=:8088, declared only as a
+  # containerPort and never exposed on the Service or Ingress.
+  probes:
+    legacyPing: true
+    port: 8088
+    startup:
+      enabled: true
+      path: /startupz
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 5
+      # ~300s total startup budget (5s initialDelay + 60 * 5s period = 305s) so
+      # DB migrations and plugin startup can finish before kubelet kills the pod.
+      failureThreshold: 60
+    liveness:
+      enabled: true
+      path: /livez
+      initialDelaySeconds: 10
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readiness:
+      enabled: true
+      path: /readyz
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 3
+
   service:
     name: mattermost-app
     type: ClusterIP
@@ -136,6 +192,28 @@ mattermostApp:
     # fsGroup: 2000
     # runAsUser: 2000
     # runAsNonRoot: true
+
+  # OPTIONAL: NetworkPolicy for Mattermost pods (opt-in, disabled by default).
+  # To enable, set mattermostApp.networkPolicy.enabled: true.
+  # Allows node/kubelet ingress to the dedicated probe port (default 8088, or
+  # service.internalPort when probes.legacyPing is true) as well as API,
+  # metrics, and intra-cluster gossip/cluster traffic.
+  networkPolicy:
+    enabled: false
+    # REQUIRED when networkPolicy.enabled is true and probes.legacyPing is false
+    # (dedicated probe port active): NetworkPolicyPeer list specifying which
+    # sources (e.g. cluster node ipBlocks) may reach the dedicated probe port
+    # (probes.port). Template rendering fails if empty in that mode so the
+    # dedicated probe port is never silently exposed to all CIDRs.
+    # Under legacyPing: true (default), probes share service.internalPort (8065),
+    # which is allowed for API traffic.
+    # WARNING: An incorrect or overly restrictive probeIngressFrom will block
+    # kubelet probes, causing pods to fail readiness and restart.
+    probeIngressFrom: []
+      # - ipBlock:
+      #     cidr: 10.0.0.0/16
+    # Optional extra ingress rules appended to spec.ingress.
+    extraIngress: []
 
   resources:
     limits:
