@@ -17,7 +17,7 @@ You will need to configure the file `mysql-dump-ScheduledJob.yaml`. The values t
 * `AWS_SECRET_ACCESS_KEY`: AWS Secret Access Key
 * `AWS_DEFAULT_REGION`: AWS Region
 
-After setting the configuration you can deploy the manifest to your Kubernetes. Will be good if you deploy in the same namespace that yours database is running.
+After setting the configuration you can deploy the manifest to your Kubernetes. It would be good to deploy it in the same namespace that your database is running in.
 
 ```Bash
 $ kubectl apply -f mysql-dump-ScheduledJob.yaml -n <NAMESPACE>
@@ -38,16 +38,16 @@ To restore you will need to configure the file `mysql-restore-Job.yaml`
 * `AWS_DEFAULT_REGION`: AWS Region
 
 First you will need to install the Mattermost Helm Chart using the same version that you generated the backup.
-When you have the Mattermost Helm Chart installed you will need to go to the deployments and scale the Mattermost App to 0, make sure that is not Mattermost App running before you restore the database.
+When you have the Mattermost Helm Chart installed you will need to go to the deployments and scale the Mattermost App to 0, make sure that there is no Mattermost App running before you restore the database.
 
 After that run:
 ```Bash
 $ kubectl apply -f mysql-restore-Job.yaml -n <NAMESPACE>
 ```
 
-You can look the job logs. If all runs smoothly the job should exit with success and after that you can scale up again the Mattermost App.
+You can look at the job logs. If all runs smoothly the job should exit with success and after that you can scale up again the Mattermost App.
 
 #### Thanks!
 
-We are using the image `deitch/mysql-backup` that is very helpfull to create backups and restores.
+We are using the image `deitch/mysql-backup` that is very helpful to create backups and restores.
 For more information please check the [Github](https://github.com/deitch/mysql-backup) repository
